@@ -87,6 +87,11 @@ wss.on("connection", ws => {
     }
     if (!r || !me) return;
     const host = r.host === me.id;
+    if (m.t === "close" && host) { r.players.forEach(p => send(p, { t: "closed" })); rooms.delete(r.code); return; }
+    if (m.t === "leave") {
+      if (r.phase === "lobby" && !host) r.players = r.players.filter(p => p !== me);
+      me.on = false; me.ws = null; r.last = Date.now(); check(r); push(r); me = null; r = null; return;
+    }
     if (m.t === "start" && host && r.phase === "lobby") { if (r.players.length < 4) return err("Servono almeno 4 giocatori."); newTurn(r); }
     else if (m.t === "guessStart" && host && r.phase === "ask") r.phase = "guess";
     else if (m.t === "guess" && r.phase === "guess" && (me.role === "Valutatore" || me.role === "Cugino")) {
