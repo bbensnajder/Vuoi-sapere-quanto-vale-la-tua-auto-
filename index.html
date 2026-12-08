@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gioco delle auto</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&display=swap">
+<style>
+:root{--bg:#f4f2fb;--fg:#1b1a3a;--card:#fff;--mut:#66648a;--ac:#d6246e;--acf:#fff;--bd:#dedaf0}
+@media(prefers-color-scheme:dark){:root{--bg:#14132b;--fg:#f1efff;--card:#1f1e3d;--mut:#a5a3cc;--ac:#ff5d9e;--acf:#1b0a14;--bd:#34325e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:500 16px/1.45 "Bricolage Grotesque",system-ui,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+main{max-width:460px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:30px;line-height:1.1;margin:8px 0 4px;font-weight:800}
+h2{font-size:20px;margin:0 0 8px;font-weight:800}
+p{margin:0 0 12px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin:14px 0}
+.stage{border-left:6px solid #ffc933}
+button{font:inherit;font-weight:800;border:0;border-radius:10px;padding:13px 16px;background:var(--ac);color:var(--acf);width:100%;margin-top:8px;cursor:pointer}
+button.alt{background:transparent;color:var(--fg);border:1.5px solid var(--bd)}
+button:disabled{opacity:.4}
+input{font:inherit;width:100%;padding:12px;border-radius:10px;border:1.5px solid var(--bd);background:var(--bg);color:var(--fg);margin-bottom:6px}
+.row2{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--bd)}
+.row2 b{color:var(--ac)}
+.role{font-size:32px;font-weight:800;margin:4px 0;color:var(--ac)}
+.win{color:var(--ac);font-weight:800}
+.note{font-size:13px}
+.err{color:#d62828;font-weight:800}
+.price{display:inline-block;position:relative;background:#ffd43b;color:#b3121c;padding:8px 20px 8px 36px;border-radius:6px 16px 16px 6px;transform:rotate(-2deg);box-shadow:0 3px 8px rgba(0,0,0,.25);font-size:34px;font-weight:800;margin:6px 0}
+.price.sm{font-size:26px}
+.price::before{content:"";position:absolute;left:11px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--card);box-shadow:inset 0 0 0 2px #b8941a}
+.ccard{max-width:340px;margin:14px auto;border-radius:18px;padding:10px;background:linear-gradient(160deg,#0f4c5c,#0a2f3b);box-shadow:0 6px 18px rgba(8,30,40,.35)}
+.cin{border-radius:12px;background:linear-gradient(#bfe3ea,#eaf7f6 72%);padding:10px 12px 12px;color:#0b2a34}
+.chead{display:flex;justify-content:space-between;align-items:center}
+.chead .tt{font-weight:800;font-size:15px}
+.plate{display:flex;align-items:stretch;background:#fff;border:2px solid #0b2a34;border-radius:5px;overflow:hidden;font-weight:800;letter-spacing:.08em}
+.plate i{background:#0b3d91;width:9px}
+.plate b{padding:1px 8px}
+.cart svg{width:100%;height:auto;display:block;margin:6px 0 4px;border-radius:8px}
+.cdesc{font-weight:800;font-size:19px;line-height:1.2;margin:6px 0 12px}
+.crow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.odo{display:flex;align-items:center;gap:3px}
+.odo u{text-decoration:none;background:#10242b;color:#f6f1e0;font:700 19px/1 ui-monospace,Menlo,Consolas,monospace;padding:7px 5px;border-radius:3px;border-bottom:2px solid #000}
+.odo em{font-style:normal;margin-left:6px;font-weight:800}
+.fuel{background:#fff;color:#0b2a34;border:2px solid #0b2a34;font-weight:800;font-size:15px;padding:3px 12px;border-radius:999px;display:inline-block}
+.hlw{position:relative;display:inline-block}
+.hlw::after{content:"";position:absolute;left:-14px;right:-14px;top:-10px;bottom:-10px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 50' preserveAspectRatio='none'%3E%3Cpath d='M10 30C3 12 32 3 58 5C88 7 99 20 94 34C89 46 58 49 34 46C12 43 2 30 8 18C12 10 24 6 38 5' fill='none' stroke='%23d62828' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") no-repeat center/100% 100%;pointer-events:none;transform:rotate(-2deg)}
+.fuelw::after{transform:rotate(1.5deg)}
+.chead .hlw::after{transform:rotate(2.5deg)}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+var $=document.getElementById("app");
+var tok=localStorage.tok||(localStorage.tok=Math.random().toString(36).slice(2)+Date.now().toString(36));
+var qp=new URLSearchParams(location.search).get("stanza");
+var ws,S=null,err="",cf=false,draft="",name=localStorage.name||"",code=(qp||"").toUpperCase();
+var ROLES={
+ "Enrico Papi":"Ruolo pubblico. Vedi fronte e retro della carta e rispondi solo sì o no alle domande.",
+ "Proprietario":"Ruolo pubblico. Vedi solo il fronte della carta e puoi mentire sui suoi dati.",
+ "Cugino":"Ruolo segreto. A ogni turno vedi un intervallo di circa 1.500 € che contiene il prezzo. Se almeno 2 persone ti scoprono con il voto, non puoi prendere l’auto.",
+ "Valutatore":"Non vedi la carta. Fai domande a voce a Enrico Papi, stimi il prezzo e voti a voce chi credi sia il cugino."
+};
+var SH={
+ city:{b:"M45 98V76Q45 66 56 64L80 60L96 36Q100 32 106 32H186Q194 32 198 38L214 62L246 66Q256 68 256 78V98Z",w:"M103 38H185L204 60H88Z",x:[88,214],r:21,f:254},
+ hatch:{b:"M30 98V80Q30 70 42 68L78 60L100 38Q104 34 110 34H190Q200 34 206 40L228 62L262 68Q272 70 272 80V98Z",w:"M107 40H190L210 62H88Z",x:[82,222],r:22,f:270},
+ suv:{b:"M26 98V74Q26 62 38 60L70 56L86 30Q90 26 96 26H208Q216 26 220 32L240 56L268 60Q278 62 278 74V98Z",w:"M94 32H208L232 56H76Z",x:[80,226],r:24,f:276}
+};
+function esc(t){return String(t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function eur(n){return n.toLocaleString("it-IT")+" €"}
+function svg(s,c){
+ var k=SH[s]||SH.hatch;c=c||"#888";
+ var wh=k.x.map(function(x){return '<circle cx="'+x+'" cy="98" r="'+k.r+'" fill="#10242b"/><circle cx="'+x+'" cy="98" r="'+Math.round(k.r*0.45)+'" fill="#c9d3d8"/>'}).join("");
+ return '<svg viewBox="0 0 300 130" role="img" aria-label="Schizzo dell’auto"><rect x="0" y="108" width="300" height="22" fill="#2b3a42"/><path d="M0 108H300" stroke="#ff7a1a" stroke-width="3"/><ellipse cx="152" cy="112" rx="120" ry="6" fill="#000" opacity=".25"/><path d="'+k.b+'" fill="'+c+'" stroke="#10242b" stroke-width="3" stroke-linejoin="round"/><path d="'+k.w+'" fill="#d6eef5" stroke="#10242b" stroke-width="3" stroke-linejoin="round"/><path d="M148 40V62" stroke="#10242b" stroke-width="3"/>'+wh+'<path d="M'+k.f+' 78h-10" stroke="#ffd43b" stroke-width="6" stroke-linecap="round"/></svg>';
+}
+function odo(km){var t=String(km);while(t.length<6)t="0"+t;return '<div class="odo">'+t.split("").map(function(d){return '<u>'+d+'</u>'}).join("")+'<em>km</em></div>'}
+function front(c){
+ return '<div class="ccard"><div class="cin"><div class="chead"><span class="tt">Fronte della carta</span><span class="hlw"><span class="plate"><i></i><b>'+c.y+'</b></span></span></div><div class="cart">'+svg(c.s,c.c)+'</div><div class="cdesc">'+esc(c.d)+'</div><div class="crow"><span class="hlw">'+odo(c.km)+'</span><span class="hlw fuelw"><span class="fuel">'+esc(c.a||"")+'</span></span></div></div></div>';
+}
+function tag(t,v,sm){return '<div class="card stage"><p>'+t+'</p><div class="price'+(sm?' sm':'')+'">'+v+'</div></div>'}
+function board(){
+ return '<div class="card"><h2>Garage</h2>'+S.players.slice().sort(function(a,b){return b.n-a.n}).map(function(p){return '<div class="row2"><span>'+esc(p.name)+(p.on?'':' (offline)')+'</span><b>'+p.n+'</b></div>'}).join("")+'</div>';
+}
+function estList(){
+ var res=S.phase==="result";
+ return S.est.map(function(e){return '<div class="row2"><span class="'+(res&&e.name===S.owner?'win':'')+'">'+esc(e.name)+'</span><b>'+eur(e.v)+(res&&e.v>S.car.p?' · sforato':'')+'</b></div>'}).join("");
+}
+function secret(){
+ if(S.me==="Enrico Papi")return front(S.front)+tag("Prezzo esatto",eur(S.front.p));
+ if(S.me==="Proprietario")return front(S.front)+'<p>Descrivi l’auto a voce al tavolo: puoi anche mentire.</p>';
+ if(S.me==="Cugino")return tag("Il prezzo è compreso tra",eur(S.range[0])+' – '+eur(S.range[1]),true);
+ return '<div class="card"><p>Non vedi la carta: fai domande a voce a Enrico Papi.</p></div>';
+}
+function render(){
+ var af=document.activeElement&&document.activeElement.id,h="";
+ if(!S){
+  h='<h1>Gioco delle auto</h1><div class="card"><input id="nm" placeholder="Il tuo nome" maxlength="20" value="'+esc(name)+'"><button data-a="new">Crea una stanza</button></div>'+
+   '<div class="card"><h2>Entra in una stanza</h2><input id="cd" placeholder="Codice di 4 lettere" maxlength="4" value="'+esc(code)+'"><button class="alt" data-a="join">Entra</button></div>';
+ } else if(S.phase==="lobby"){
+  h='<h1>Stanza '+S.code+'</h1><div class="card"><p>Gli amici entrano con questo codice o con il link.</p><div class="price sm">'+S.code+'</div><button class="alt" data-a="copy">Copia il link</button></div>'+
+   '<div class="card"><h2>Giocatori ('+S.players.length+')</h2>'+S.players.map(function(p){return '<div class="row2"><span>'+esc(p.name)+'</span><b>'+(p.on?'online':'offline')+'</b></div>'}).join("")+'</div>'+
+   (S.host?'<button data-a="start"'+(S.players.length<4?' disabled':'')+'>Inizia la partita</button><p class="note">Servono almeno 4 giocatori.</p>':'<p class="note">Aspetta che l’host inizi la partita.</p>');
+ } else if(S.phase==="end"){
+  var top=Math.max.apply(null,S.players.map(function(p){return p.n}));
+  h='<h1>Fine della partita</h1>'+S.players.slice().sort(function(a,b){return b.n-a.n}).map(function(p){
+   var w=p.n===top&&top>0;
+   return '<div class="card'+(w?' stage':'')+'"><h2>'+esc(p.name)+': '+p.n+(w?' (vince)':'')+'</h2>'+p.cars.map(function(c){return '<p>'+esc(c)+'</p>'}).join("")+'</div>'}).join("")+
+   (S.host?'<button data-a="again">Nuova partita</button>':'');
+ } else {
+  var g=S.me==="Valutatore"||S.me==="Cugino";
+  h='<h1>Auto '+S.round+'</h1><div class="card stage"><p>Il tuo ruolo</p><div class="role">'+S.me+'</div><p>'+ROLES[S.me]+'</p></div>'+
+   '<div class="card"><div class="row2"><span>Enrico Papi</span><b>'+esc(S.en)+'</b></div><div class="row2"><span>Proprietario</span><b>'+esc(S.pr)+'</b></div></div>';
+  if(S.phase==="ask"){
+   h+=secret()+'<div class="card"><p>Fate le domande a voce a Enrico Papi: risponde solo sì o no.</p></div>'+
+    (S.host?'<button data-a="guessStart">Passa alle stime</button>':'<p class="note">L’host passa alle stime quando siete pronti.</p>');
+  } else if(S.phase==="guess"){
+   h+=secret();
+   if(g)h+=S.mine===undefined?'<div class="card"><h2>Quanto vale?</h2><p>Vince chi si avvicina di più senza superare il prezzo.</p><input id="g" inputmode="numeric" placeholder="La tua stima in euro" value="'+esc(draft)+'"></div><button data-a="guess">Conferma la stima</button>':'<div class="card"><p>Hai stimato '+eur(S.mine)+'.</p></div>';
+   else h+='<div class="card"><p>Aspettate le stime degli altri.</p></div>';
+   h+='<div class="card"><h2>Stime inviate</h2>'+S.done.map(function(d){return '<div class="row2"><span>'+esc(d.name)+'</span><b>'+(d.ok?'✓':'…')+'</b></div>'}).join("")+'</div>';
+  } else if(S.phase==="found"){
+   h+=secret()+'<div class="card"><h2>Le stime di tutti</h2>'+estList()+'</div><div class="card"><p>Votate a voce chi pensate sia il cugino. Viene scoperto con almeno 2 voti (con 4 giocatori ne basta 1).</p></div>'+
+    (S.host?'<button data-a="found" data-y="1">Sì, il cugino è stato scoperto</button><button class="alt" data-a="found" data-y="0">No, non è stato scoperto</button>':'<p class="note">L’host registra il risultato del voto.</p>');
+  } else if(S.phase==="result"){
+   var none=S.est.every(function(e){return e.v>S.car.p});
+   h+=front(S.car)+tag("Prezzo dell’auto",eur(S.car.p))+'<div class="card">'+estList()+'</div>'+
+    '<div class="card"><p>L’auto va a</p><div class="role">'+esc(S.owner)+'</div>'+
+    (S.exposed?'<p class="win">Il cugino è stato scoperto: è '+esc(S.cugino)+'.</p>':'<p>Il cugino non è stato scoperto.</p>')+
+    (S.blocked?'<p>Il cugino aveva vinto, ma è stato scoperto: l’auto passa ad altri.</p>':'')+
+    (none?'<p>Hanno sforato tutti: l’auto resta al proprietario.</p>':'')+'</div>'+
+    (S.host?'<button data-a="next">Prossima auto</button>':'<p class="note">L’host passa alla prossima auto.</p>');
+  }
+  h+=board();
+  if(S.host)h+='<button class="alt" data-a="end">'+(cf?'Sicuro? Tocca di nuovo per terminare':'Fine partita')+'</button>';
+ }
+ if(err)h='<p class="err">'+esc(err)+'</p>'+h;
+ $.innerHTML=h;
+ if(af){var el=document.getElementById(af);if(el)el.focus()}
+}
+function conn(msg){
+ if(ws){ws.onclose=null;ws.close()}
+ ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host);
+ ws.onopen=function(){ws.send(JSON.stringify(msg))};
+ ws.onmessage=function(e){
+  var m=JSON.parse(e.data);
+  if(m.t==="err"){err=m.m;S=null;localStorage.removeItem("code")}
+  else{err="";S=m.s;localStorage.code=S.code}
+  render();
+ };
+ ws.onclose=function(){if(S){err="Connessione persa. Riconnessione…";render();setTimeout(function(){conn({t:"hello",name:name,token:tok,code:S.code})},1500)}};
+}
+function tx(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))}
+$.addEventListener("input",function(e){
+ if(e.target.id==="g")draft=e.target.value;
+ if(e.target.id==="nm")name=e.target.value;
+ if(e.target.id==="cd")code=e.target.value;
+});
+$.addEventListener("click",function(e){
+ var b=e.target.closest("button");if(!b)return;
+ var a=b.getAttribute("data-a");
+ if(a!=="end")cf=false;
+ if(a==="new"||a==="join"){
+  name=name.trim();
+  if(!name){err="Scrivi il tuo nome.";return render()}
+  if(a==="join"&&!code.trim()){err="Scrivi il codice della stanza.";return render()}
+  localStorage.name=name;
+  conn({t:"hello",name:name,token:tok,code:a==="join"?code.trim():undefined});
+ }
+ else if(a==="copy"){if(navigator.clipboard)navigator.clipboard.writeText(location.origin+"/?stanza="+S.code)}
+ else if(a==="guess"){var v=parseInt(draft.replace(/\D/g,""),10);if(!isNaN(v)){tx({t:"guess",v:v});draft=""}}
+ else if(a==="found")tx({t:"found",yes:b.getAttribute("data-y")==="1"});
+ else if(a==="end"){if(!cf){cf=true;render()}else{cf=false;tx({t:"end"})}}
+ else tx({t:a});
+});
+if(!qp&&localStorage.code&&name)conn({t:"hello",name:name,token:tok,code:localStorage.code});
+render();
+</script>
+</body>
+</html>
