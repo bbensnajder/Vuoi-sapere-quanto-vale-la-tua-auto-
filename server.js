@@ -23,8 +23,7 @@ function newTurn(r) {
 }
 function check(r) {
   if (r.phase !== "guess") return;
-  const on = guessers(r).filter(g => g.on);
-  if (Object.keys(r.guesses).length && on.every(g => r.guesses[g.id] !== undefined)) r.phase = "found";
+  if (guessers(r).every(g => r.guesses[g.id] !== undefined)) r.phase = "found";
 }
 function resolve(r) {
   const cu = by(r, "Cugino"), pr = by(r, "Proprietario");
@@ -98,6 +97,7 @@ wss.on("connection", ws => {
       const v = parseInt(m.v, 10); if (!(v >= 0 && v < 1e7)) return;
       r.guesses[me.id] = v; check(r);
     }
+    else if (m.t === "closeGuess" && host && r.phase === "guess" && Object.keys(r.guesses).length) r.phase = "found";
     else if (m.t === "found" && host && r.phase === "found") { r.exposed = !!m.yes; resolve(r); }
     else if (m.t === "next" && host && r.phase === "result") newTurn(r);
     else if (m.t === "end" && host && ["ask", "guess", "found", "result"].includes(r.phase)) r.phase = "end";

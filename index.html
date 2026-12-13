@@ -55,7 +55,7 @@ input{font:inherit;width:100%;padding:12px;border-radius:10px;border:1.5px solid
 var $=document.getElementById("app");
 var tok=localStorage.tok||(localStorage.tok=Math.random().toString(36).slice(2)+Date.now().toString(36));
 var qp=new URLSearchParams(location.search).get("stanza");
-var ws,S=null,err="",cf=false,cc=false,draft="",name=localStorage.name||"",code=(qp||"").toUpperCase();
+var key="",ws,S=null,err="",cf=false,cc=false,draft="",name=localStorage.name||"",code=(qp||"").toUpperCase();
 var ROLES={
  "Enrico Papi":"Ruolo pubblico. Vedi fronte e retro della carta e rispondi solo sì o no alle domande.",
  "Proprietario":"Ruolo pubblico. Vedi solo il fronte della carta e puoi mentire sui suoi dati.",
@@ -92,8 +92,10 @@ function secret(){
  if(S.me==="Cugino")return tag("Il prezzo è compreso tra",eur(S.range[0])+' – '+eur(S.range[1]),true);
  return '<div class="card"><p>Non vedi la carta: fai domande a voce a Enrico Papi.</p></div>';
 }
+function doneHtml(){return S.done.map(function(d){return '<div class="row2"><span>'+esc(d.name)+'</span><b>'+(d.ok?"✓":"…")+'</b></div>'}).join("")}
 function render(){
  var af=document.activeElement&&document.activeElement.id,h="";
+ if(af==="g"&&S&&S.phase==="guess"&&S.mine===undefined&&key===S.phase+S.round){var dn=document.getElementById("done");if(dn){dn.innerHTML=doneHtml();return}}
  if(!S){
   h='<h1>Gioco delle auto</h1><div class="card"><input id="nm" placeholder="Il tuo nome" maxlength="20" value="'+esc(name)+'"><button data-a="new">Crea una stanza</button></div>'+
    '<div class="card"><h2>Entra in una stanza</h2><input id="cd" placeholder="Codice di 4 lettere" maxlength="4" value="'+esc(code)+'"><button class="alt" data-a="join">Entra</button></div>';
@@ -118,7 +120,7 @@ function render(){
    h+=secret();
    if(g)h+=S.mine===undefined?'<div class="card"><h2>Quanto vale?</h2><p>Vince chi si avvicina di più senza superare il prezzo.</p><input id="g" inputmode="numeric" placeholder="La tua stima in euro" value="'+esc(draft)+'"></div><button data-a="guess">Conferma la stima</button>':'<div class="card"><p>Hai stimato '+eur(S.mine)+'.</p></div>';
    else h+='<div class="card"><p>Aspettate le stime degli altri.</p></div>';
-   h+='<div class="card"><h2>Stime inviate</h2>'+S.done.map(function(d){return '<div class="row2"><span>'+esc(d.name)+'</span><b>'+(d.ok?'✓':'…')+'</b></div>'}).join("")+'</div>';
+   h+='<div class="card"><h2>Stime inviate</h2><div id="done">'+doneHtml()+'</div></div>'+(S.host?'<button class="alt" data-a="closeGuess">Chiudi le stime e vai avanti</button><p class="note">Usalo solo se qualcuno non riesce a inviare la stima.</p>':'');
   } else if(S.phase==="found"){
    h+=secret()+'<div class="card"><h2>Le stime di tutti</h2>'+estList()+'</div><div class="card"><p>Votate a voce chi pensate sia il cugino. Viene scoperto con almeno 2 voti (con 4 giocatori ne basta 1).</p></div>'+
     (S.host?'<button data-a="found" data-y="1">Sì, il cugino è stato scoperto</button><button class="alt" data-a="found" data-y="0">No, non è stato scoperto</button>':'<p class="note">L’host registra il risultato del voto.</p>');
@@ -137,6 +139,7 @@ function render(){
 if(S)h+=S.host?'<button class="alt" data-a="close">'+(cc?'Sicuro? Tocca di nuovo per chiudere la stanza':'Chiudi la stanza')+'</button>':'<button class="alt" data-a="leave">Esci dalla stanza</button>';
  if(err)h='<p class="err">'+esc(err)+'</p>'+h;
  $.innerHTML=h;
+ key=S?S.phase+S.round:"";
  if(af){var el=document.getElementById(af);if(el)el.focus()}
 }
 function out(m){if(ws){ws.onclose=null;ws.close()}S=null;code="";err=m;localStorage.removeItem("code");render()}
@@ -179,6 +182,7 @@ $.addEventListener("click",function(e){
  else if(a==="leave"){tx({t:"leave"});out("")}
  else tx({t:a});
 });
+document.addEventListener("visibilitychange",function(){if(!document.hidden&&S&&(!ws||ws.readyState!==1))conn({t:"hello",name:name,token:tok,code:S.code})});
 if(!qp&&localStorage.code&&name)conn({t:"hello",name:name,token:tok,code:localStorage.code});
 render();
 </script>
