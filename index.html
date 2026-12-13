@@ -53,9 +53,10 @@ input{font:inherit;width:100%;padding:12px;border-radius:10px;border:1.5px solid
 <main id="app"></main>
 <script>
 var $=document.getElementById("app");
-var tok=localStorage.tok||(localStorage.tok=Math.random().toString(36).slice(2)+Date.now().toString(36));
+var P=new URLSearchParams(location.search).get("p")||"";
+var tok=localStorage["tok"+P]||(localStorage["tok"+P]=Math.random().toString(36).slice(2)+Date.now().toString(36));
 var qp=new URLSearchParams(location.search).get("stanza");
-var key="",ws,S=null,err="",cf=false,cc=false,draft="",name=localStorage.name||"",code=(qp||"").toUpperCase();
+var key="",ws,S=null,err="",cf=false,cc=false,draft="",name=localStorage["name"+P]||"",code=(qp||"").toUpperCase();
 var ROLES={
  "Enrico Papi":"Ruolo pubblico. Vedi fronte e retro della carta e rispondi solo sì o no alle domande.",
  "Proprietario":"Ruolo pubblico. Vedi solo il fronte della carta e puoi mentire sui suoi dati.",
@@ -142,7 +143,7 @@ if(S)h+=S.host?'<button class="alt" data-a="close">'+(cc?'Sicuro? Tocca di nuovo
  key=S?S.phase+S.round:"";
  if(af){var el=document.getElementById(af);if(el)el.focus()}
 }
-function out(m){if(ws){ws.onclose=null;ws.close()}S=null;code="";err=m;localStorage.removeItem("code");render()}
+function out(m){if(ws){ws.onclose=null;ws.close()}S=null;code="";err=m;localStorage.removeItem("code"+P);render()}
 function conn(msg){
  if(ws){ws.onclose=null;ws.close()}
  ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host);
@@ -150,8 +151,8 @@ function conn(msg){
  ws.onmessage=function(e){
   var m=JSON.parse(e.data);
   if(m.t==="closed"){out("La stanza è stata chiusa.");return}
-  if(m.t==="err"){err=m.m;S=null;localStorage.removeItem("code")}
-  else{err="";S=m.s;localStorage.code=S.code}
+  if(m.t==="err"){err=m.m;S=null;localStorage.removeItem("code"+P)}
+  else{err="";S=m.s;localStorage["code"+P]=S.code}
   render();
  };
  ws.onclose=function(){if(S){err="Connessione persa. Riconnessione…";render();setTimeout(function(){conn({t:"hello",name:name,token:tok,code:S.code})},1500)}};
@@ -171,7 +172,7 @@ $.addEventListener("click",function(e){
   name=name.trim();
   if(!name){err="Scrivi il tuo nome.";return render()}
   if(a==="join"&&!code.trim()){err="Scrivi il codice della stanza.";return render()}
-  localStorage.name=name;
+  localStorage["name"+P]=name;
   conn({t:"hello",name:name,token:tok,code:a==="join"?code.trim():undefined});
  }
  else if(a==="copy"){if(navigator.clipboard)navigator.clipboard.writeText(location.origin+"/?stanza="+S.code)}
@@ -183,7 +184,7 @@ $.addEventListener("click",function(e){
  else tx({t:a});
 });
 document.addEventListener("visibilitychange",function(){if(!document.hidden&&S&&(!ws||ws.readyState!==1))conn({t:"hello",name:name,token:tok,code:S.code})});
-if(!qp&&localStorage.code&&name)conn({t:"hello",name:name,token:tok,code:localStorage.code});
+if(!qp&&localStorage["code"+P]&&name)conn({t:"hello",name:name,token:tok,code:localStorage["code"+P]});
 render();
 </script>
 </body>
